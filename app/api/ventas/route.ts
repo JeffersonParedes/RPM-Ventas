@@ -28,6 +28,16 @@ export async function POST(request: NextRequest) {
 
     // TRANSACCIÓN COMPLETA
     const resultado = await prisma.$transaction(async (tx) => {
+      // Validar existencia de claves foráneas
+    const cliente = await tx.cliente.findUnique({ where: { id_cliente } })
+    const empleado = await tx.empleado.findUnique({ where: { id_empleado } })
+    const caja = await tx.caja.findUnique({ where: { id_caja } })
+    const sucursal = await tx.sucursal.findUnique({ where: { id_sucursal } })
+
+    if (!cliente || !empleado || !caja || !sucursal) {
+    throw new Error("IDs referenciados no válidos")
+    }
+
       // 1. Validar stock
       for (const item of productos) {
         const inventario = await tx.inventario.findFirst({

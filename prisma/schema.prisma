@@ -7,314 +7,182 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ============================================
-// ENUMS
-// ============================================
-
-enum TipoSucursal {
-  fisica @map("física")
-  digital
-  call_center
-}
-
-enum TipoCaja {
-  principal
-  secundaria
-  express
-}
-
-enum EstadoCaja {
-  activa
-  inactiva
-  mantenimiento
-}
-
-enum Turno {
-  manana @map("mañana")
-  tarde
-  noche
-}
-
-enum SegmentoCliente {
-  frecuente
-  ocasional
-  corporativo
-}
-
-enum CanalOrigen {
-  web
-  app
-  tienda
-  whatsapp
-}
-
-enum TipoAlmacen {
-  principal
-  temporal
-  devoluciones
-}
-
-enum TipoOrigen {
-  propio
-  marketplace
-}
-
-enum TipoMovimientoInventario {
-  entrada
-  salida
-  ajuste
-  transferencia
-}
-
-enum TipoComprobante {
-  factura
-  boleta
-  ticket
-}
-
-enum CanalVenta {
-  web
-  app
-  tienda
-  call_center
-}
-
-enum MetodoPago {
-  efectivo
-  tarjeta_debito
-  tarjeta_credito
-  transferencia
-  yape
-  plin
-}
-
-enum EstadoVenta {
-  pendiente
-  confirmada
-  cancelada
-  anulada
-}
-
-enum TipoMovimientoCaja {
-  venta
-  devolucion
-  retiro
-  deposito
-  apertura
-  cierre
-  anulacion
-}
-
-enum EstadoEntrega {
-  pendiente
-  en_camino
-  entregado
-  devuelto
-}
-
-enum EstadoFinanciamiento {
-  aprobado
-  pendiente
-  rechazado
-}
-
-// ============================================
-// MODELOS
-// ============================================
-
 model Sucursal {
-  id_sucursal Int           @id @default(autoincrement())
-  nombre      String        @db.VarChar(100)
-  direccion   String        @db.VarChar(150)
-  ciudad      String        @db.VarChar(50)
-  tipo        TipoSucursal
-  activa      Boolean       @default(true)
-  created_at  DateTime      @default(now())
-  updated_at  DateTime      @updatedAt
-
-  // Relaciones
-  empleados   Empleado[]
-  cajas       Caja[]
+  id_sucursal Int          @id @default(autoincrement())
+  nombre      String       @db.VarChar(100)
+  direccion   String       @db.VarChar(150)
+  ciudad      String       @db.VarChar(50)
+  tipo        String       @db.VarChar(20)
+  activa      Boolean?     @default(true)
+  created_at  DateTime?    @default(now()) @db.Timestamp(6)
+  updated_at  DateTime?    @default(now()) @updatedAt @db.Timestamp(6)
   almacenes   Almacen[]
-  ventas      Venta[]
+  cajas       Caja[]
+  empleados   Empleado[]
   kpiVentas   KPI_Ventas[]
+  ventas      Venta[]
 
   @@map("sucursal")
 }
 
 model Rol {
-  id_rol      Int      @id @default(autoincrement())
-  nombre      String   @unique @db.VarChar(50)
-  descripcion String?  @db.VarChar(200)
-  permisos    String?  @db.Text
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
-
-  // Relaciones
+  id_rol       Int          @id @default(autoincrement())
+  nombre       String       @unique @db.VarChar(50)
+  descripcion  String?      @db.VarChar(200)
+  permisos     String?
+  created_at   DateTime?    @default(now()) @db.Timestamp(6)
+  updated_at   DateTime?    @default(now()) @updatedAt @db.Timestamp(6)
   usuarioRoles UsuarioRol[]
 
   @@map("rol")
 }
 
 model Empleado {
-  id_empleado         Int      @id @default(autoincrement())
-  nombre              String   @db.VarChar(100)
-  dni                 String   @unique @db.VarChar(8)
-  correo              String   @db.VarChar(100)
-  telefono            String   @db.VarChar(15)
-  direccion           String   @db.VarChar(150)
-  cargo               String   @db.VarChar(50)
-  id_sucursal         Int
-  fecha_contratacion  DateTime @default(now()) @db.Date
-  activo              Boolean  @default(true)
-  created_at          DateTime @default(now())
-  updated_at          DateTime @updatedAt
-
-  // Relaciones
-  sucursal             Sucursal @relation(fields: [id_sucursal], references: [id_sucursal])
-  usuario              Usuario?
-  asignacionesCaja     AsignacionCaja[]
-  ventasRealizadas     Venta[]
+  id_empleado           Int                    @id @default(autoincrement())
+  nombre                String                 @db.VarChar(100)
+  dni                   String                 @unique @db.VarChar(8)
+  correo                String                 @db.VarChar(100)
+  telefono              String                 @db.VarChar(15)
+  direccion             String                 @db.VarChar(150)
+  cargo                 String                 @db.VarChar(50)
+  id_sucursal           Int
+  fecha_contratacion    DateTime               @default(dbgenerated("CURRENT_DATE")) @db.Date
+  activo                Boolean?               @default(true)
+  created_at            DateTime?              @default(now()) @db.Timestamp(6)
+  updated_at            DateTime?              @default(now()) @updatedAt @db.Timestamp(6)
+  asignacionesCaja      AsignacionCaja[]
+  sucursal              Sucursal               @relation(fields: [id_sucursal], references: [id_sucursal], onUpdate: NoAction)
+  movimientosCaja       MovimientoCaja[]
   movimientosInventario MovimientoInventario[]
-  movimientosCaja      MovimientoCaja[]
+  usuario               Usuario[]
+  ventasRealizadas      Venta[]
 
+  @@index([dni], map: "idx_empleado_dni")
+  @@index([id_sucursal], map: "idx_empleado_sucursal")
   @@map("empleado")
 }
 
 model Usuario {
-  id_usuario     Int      @id @default(autoincrement())
-  usuario        String   @unique @db.VarChar(50)
-  contraseña     String   @db.VarChar(150)
-  id_empleado    Int      @unique
-  ultimo_acceso  DateTime?
-  activo         Boolean  @default(true)
-  created_at     DateTime @default(now())
-  updated_at     DateTime @updatedAt
-
-  // Relaciones
-  empleado      Empleado @relation(fields: [id_empleado], references: [id_empleado], onDelete: Cascade)
+  id_usuario    Int          @id @default(autoincrement())
+  usuario       String       @unique @db.VarChar(50)
+  contraseña   String       @db.VarChar(150)
+  id_empleado   Int
+  ultimo_acceso DateTime?    @db.Timestamp(6)
+  activo        Boolean?     @default(true)
+  created_at    DateTime?    @default(now()) @db.Timestamp(6)
+  updated_at    DateTime?    @default(now()) @updatedAt @db.Timestamp(6)
+  empleado      Empleado     @relation(fields: [id_empleado], references: [id_empleado], onDelete: Cascade, onUpdate: NoAction)
   usuarioRoles  UsuarioRol[]
 
+  @@index([id_empleado], map: "idx_usuario_empleado")
   @@map("usuario")
 }
 
 model UsuarioRol {
-  id_usuario        Int
-  id_rol            Int
-  fecha_asignacion  DateTime @default(now())
-  activo            Boolean  @default(true)
-
-  // Relaciones
-  usuario Usuario @relation(fields: [id_usuario], references: [id_usuario], onDelete: Cascade)
-  rol     Rol     @relation(fields: [id_rol], references: [id_rol], onDelete: Cascade)
+  id_usuario       Int
+  id_rol           Int
+  fecha_asignacion DateTime? @default(now()) @db.Timestamp(6)
+  activo           Boolean?  @default(true)
+  rol              Rol       @relation(fields: [id_rol], references: [id_rol], onDelete: Cascade, onUpdate: NoAction)
+  usuario          Usuario   @relation(fields: [id_usuario], references: [id_usuario], onDelete: Cascade, onUpdate: NoAction)
 
   @@id([id_usuario, id_rol])
   @@map("usuariorol")
 }
 
 model Caja {
-  id_caja         Int         @id @default(autoincrement())
-  numero_caja     String      @unique @db.VarChar(20)
-  nombre          String      @db.VarChar(100)
-  id_sucursal     Int
-  tipo            TipoCaja
-  estado          EstadoCaja  @default(activa)
-  saldo_inicial   Decimal     @default(0) @db.Decimal(10, 2)
-  saldo_actual    Decimal     @default(0) @db.Decimal(10, 2)
-  fecha_apertura  DateTime?
-  fecha_cierre    DateTime?
-  activa          Boolean     @default(true)
-  created_at      DateTime    @default(now())
-  updated_at      DateTime    @updatedAt
+  id_caja        Int              @id @default(autoincrement())
+  numero_caja    String           @unique @db.VarChar(20)
+  nombre         String           @db.VarChar(100)
+  id_sucursal    Int
+  tipo           String           @db.VarChar(30)
+  estado         String?          @default("activa") @db.VarChar(20)
+  saldo_inicial  Decimal?         @default(0.00) @db.Decimal(10, 2)
+  saldo_actual   Decimal?         @default(0.00) @db.Decimal(10, 2)
+  fecha_apertura DateTime?        @db.Timestamp(6)
+  fecha_cierre   DateTime?        @db.Timestamp(6)
+  activa         Boolean?         @default(true)
+  created_at     DateTime?        @default(now()) @db.Timestamp(6)
+  updated_at     DateTime?        @default(now()) @updatedAt @db.Timestamp(6)
+  asignaciones   AsignacionCaja[]
+  sucursal       Sucursal         @relation(fields: [id_sucursal], references: [id_sucursal], onUpdate: NoAction)
+  movimientos    MovimientoCaja[]
+  ventas         Venta[]
 
-  // Relaciones
-  sucursal          Sucursal @relation(fields: [id_sucursal], references: [id_sucursal])
-  asignaciones      AsignacionCaja[]
-  ventas            Venta[]
-  movimientos       MovimientoCaja[]
-
+  @@index([id_sucursal], map: "idx_caja_sucursal")
   @@map("caja")
 }
 
 model AsignacionCaja {
-  id_asignacion        Int       @id @default(autoincrement())
-  id_empleado          Int
-  id_caja              Int
-  fecha_asignacion     DateTime  @default(now())
-  fecha_desasignacion  DateTime?
-  turno                Turno
-  activa               Boolean   @default(true)
-
-  // Relaciones
-  empleado Empleado @relation(fields: [id_empleado], references: [id_empleado], onDelete: Cascade)
-  caja     Caja     @relation(fields: [id_caja], references: [id_caja], onDelete: Cascade)
+  id_asignacion       Int       @id @default(autoincrement())
+  id_empleado         Int
+  id_caja             Int
+  fecha_asignacion    DateTime? @default(now()) @db.Timestamp(6)
+  fecha_desasignacion DateTime? @db.Timestamp(6)
+  turno               String    @db.VarChar(20)
+  activa              Boolean?  @default(true)
+  caja                Caja      @relation(fields: [id_caja], references: [id_caja], onDelete: Cascade, onUpdate: NoAction)
+  empleado            Empleado  @relation(fields: [id_empleado], references: [id_empleado], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([id_empleado, id_caja, activa])
   @@map("asignacioncaja")
 }
 
 model Cliente {
-  id_cliente            Int       @id @default(autoincrement())
-  nombre                String    @db.VarChar(100)
-  dni                   String?   @unique @db.VarChar(8)
-  correo                String?   @db.VarChar(100)
-  telefono              String?   @db.VarChar(15)
-  direccion             String?   @db.VarChar(150)
-  segmento              SegmentoCliente?
-  canal_origen          CanalOrigen?
-  es_publico_general    Boolean   @default(false)
-  fecha_primera_compra  DateTime? @db.Date
-  fecha_registro        DateTime  @default(now())
-  activo                Boolean   @default(true)
-  created_at            DateTime  @default(now())
-  updated_at            DateTime  @updatedAt
+  id_cliente           Int              @id @default(autoincrement())
+  nombre               String           @db.VarChar(100)
+  dni                  String?          @unique @db.VarChar(8)
+  correo               String?          @db.VarChar(100)
+  telefono             String?          @db.VarChar(15)
+  direccion            String?          @db.VarChar(150)
+  segmento             String?          @db.VarChar(50)
+  canal_origen         String?          @db.VarChar(50)
+  es_publico_general   Boolean?         @default(false)
+  fecha_primera_compra DateTime?        @db.Date
+  fecha_registro       DateTime?        @default(now()) @db.Timestamp(6)
+  activo               Boolean?         @default(true)
+  created_at           DateTime?        @default(now()) @db.Timestamp(6)
+  updated_at           DateTime?        @default(now()) @updatedAt @db.Timestamp(6)
+  financiamientos      Financiamiento[]
+  ventas               Venta[]
 
-  // Relaciones
-  ventas          Venta[]
-  financiamientos Financiamiento[]
-
+  @@index([dni], map: "idx_cliente_dni")
   @@map("cliente")
 }
 
 model Categoria {
-  id_categoria Int      @id @default(autoincrement())
-  nombre       String   @unique @db.VarChar(50)
-  descripcion  String?  @db.VarChar(200)
-  created_at   DateTime @default(now())
-  updated_at   DateTime @updatedAt
-
-  // Relaciones
-  productos Producto[]
+  id_categoria Int        @id @default(autoincrement())
+  nombre       String     @unique @db.VarChar(50)
+  descripcion  String?    @db.VarChar(200)
+  created_at   DateTime?  @default(now()) @db.Timestamp(6)
+  updated_at   DateTime?  @default(now()) @updatedAt @db.Timestamp(6)
+  productos    Producto[]
 
   @@map("categoria")
 }
 
 model Marca {
-  id_marca    Int      @id @default(autoincrement())
-  nombre      String   @unique @db.VarChar(50)
-  descripcion String?  @db.VarChar(200)
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
-
-  // Relaciones
-  productos Producto[]
+  id_marca    Int        @id @default(autoincrement())
+  nombre      String     @unique @db.VarChar(50)
+  descripcion String?    @db.VarChar(200)
+  created_at  DateTime?  @default(now()) @db.Timestamp(6)
+  updated_at  DateTime?  @default(now()) @updatedAt @db.Timestamp(6)
+  productos   Producto[]
 
   @@map("marca")
 }
 
 model Proveedor {
-  id_proveedor Int      @id @default(autoincrement())
-  nombre       String   @db.VarChar(100)
-  contacto     String?  @db.VarChar(100)
-  telefono     String?  @db.VarChar(15)
-  correo       String?  @db.VarChar(100)
-  direccion    String?  @db.VarChar(150)
-  activo       Boolean  @default(true)
-  created_at   DateTime @default(now())
-  updated_at   DateTime @updatedAt
-
-  // Relaciones
-  productos Producto[]
+  id_proveedor Int        @id @default(autoincrement())
+  nombre       String     @db.VarChar(100)
+  contacto     String?    @db.VarChar(100)
+  telefono     String?    @db.VarChar(15)
+  correo       String?    @db.VarChar(100)
+  direccion    String?    @db.VarChar(150)
+  activo       Boolean?   @default(true)
+  created_at   DateTime?  @default(now()) @db.Timestamp(6)
+  updated_at   DateTime?  @default(now()) @updatedAt @db.Timestamp(6)
+  productos    Producto[]
 
   @@map("proveedor")
 }
@@ -324,205 +192,198 @@ model Almacen {
   nombre      String       @db.VarChar(100)
   direccion   String       @db.VarChar(150)
   id_sucursal Int
-  tipo        TipoAlmacen
-  activo      Boolean      @default(true)
-  created_at  DateTime     @default(now())
-  updated_at  DateTime     @updatedAt
-
-  // Relaciones
-  sucursal    Sucursal     @relation(fields: [id_sucursal], references: [id_sucursal])
-  inventarios Inventario[]
+  tipo        String       @db.VarChar(50)
+  activo      Boolean?     @default(true)
+  created_at  DateTime?    @default(now()) @db.Timestamp(6)
+  updated_at  DateTime?    @default(now()) @updatedAt @db.Timestamp(6)
+  sucursal    Sucursal     @relation(fields: [id_sucursal], references: [id_sucursal], onUpdate: NoAction)
   envios      Envio[]
+  inventarios Inventario[]
 
   @@map("almacen")
 }
 
 model Producto {
-  id_producto     Int         @id @default(autoincrement())
-  codigo          String      @unique @db.VarChar(50)
-  codigo_barras   String      @unique @db.VarChar(50)
-  nombre          String      @db.VarChar(100)
-  descripcion     String?     @db.Text
-  precio          Decimal     @db.Decimal(10, 2)
-  id_categoria    Int
-  id_marca        Int
-  tipo_origen     TipoOrigen
-  id_proveedor    Int
-  activo          Boolean     @default(true)
-  fecha_creacion  DateTime    @default(now())
-  created_at      DateTime    @default(now())
-  updated_at      DateTime    @updatedAt
+  id_producto    Int            @id @default(autoincrement())
+  codigo         String         @unique @db.VarChar(50)
+  codigo_barras  String         @unique @db.VarChar(50)
+  nombre         String         @db.VarChar(100)
+  descripcion    String?
+  precio         Decimal        @db.Decimal(10, 2)
+  id_categoria   Int
+  id_marca       Int
+  tipo_origen    String         @db.VarChar(20)
+  id_proveedor   Int
+  activo         Boolean?       @default(true)
+  fecha_creacion DateTime?      @default(now()) @db.Timestamp(6)
+  created_at     DateTime?      @default(now()) @db.Timestamp(6)
+  updated_at     DateTime?      @default(now()) @updatedAt @db.Timestamp(6)
+  detallesVenta  DetalleVenta[]
+  inventarios    Inventario[]
+  categoria      Categoria      @relation(fields: [id_categoria], references: [id_categoria], onUpdate: NoAction)
+  marca          Marca          @relation(fields: [id_marca], references: [id_marca], onUpdate: NoAction)
+  proveedor      Proveedor      @relation(fields: [id_proveedor], references: [id_proveedor], onUpdate: NoAction)
 
-  // Relaciones
-  categoria       Categoria    @relation(fields: [id_categoria], references: [id_categoria])
-  marca           Marca        @relation(fields: [id_marca], references: [id_marca])
-  proveedor       Proveedor    @relation(fields: [id_proveedor], references: [id_proveedor])
-  inventarios     Inventario[]
-  detallesVenta   DetalleVenta[]
-
+  @@index([id_categoria], map: "idx_producto_categoria")
+  @@index([codigo], map: "idx_producto_codigo")
+  @@index([codigo_barras], map: "idx_producto_codigo_barras")
   @@map("producto")
 }
 
 model Inventario {
-  id_inventario Int      @id @default(autoincrement())
+  id_inventario Int                    @id @default(autoincrement())
   id_producto   Int
   id_almacen    Int
-  stock_actual  Int      @default(0)
-  stock_minimo  Int      @default(0)
-  stock_maximo  Int      @default(100)
-  ubicacion     String?  @db.VarChar(50)
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
-
-  // Relaciones
-  producto    Producto @relation(fields: [id_producto], references: [id_producto], onDelete: Cascade)
-  almacen     Almacen  @relation(fields: [id_almacen], references: [id_almacen], onDelete: Cascade)
-  movimientos MovimientoInventario[]
+  stock_actual  Int                    @default(0)
+  stock_minimo  Int                    @default(0)
+  stock_maximo  Int                    @default(100)
+  ubicacion     String?                @db.VarChar(50)
+  created_at    DateTime?              @default(now()) @db.Timestamp(6)
+  updated_at    DateTime?              @default(now()) @updatedAt @db.Timestamp(6)
+  almacen       Almacen                @relation(fields: [id_almacen], references: [id_almacen], onDelete: Cascade, onUpdate: NoAction)
+  producto      Producto               @relation(fields: [id_producto], references: [id_producto], onDelete: Cascade, onUpdate: NoAction)
+  movimientos   MovimientoInventario[]
 
   @@unique([id_producto, id_almacen])
+  @@index([id_almacen], map: "idx_inventario_almacen")
+  @@index([id_producto], map: "idx_inventario_producto")
   @@map("inventario")
 }
 
 model MovimientoInventario {
-  id_movimiento    Int      @id @default(autoincrement())
-  id_inventario    Int
-  tipo_movimiento  TipoMovimientoInventario
-  cantidad         Int
-  motivo           String?  @db.VarChar(100)
-  fecha            DateTime @default(now())
-  id_empleado      Int
-  referencia       String?  @db.VarChar(100)
-  created_at       DateTime @default(now())
+  id_movimiento   Int        @id @default(autoincrement())
+  id_inventario   Int
+  tipo_movimiento String     @db.VarChar(20)
+  cantidad        Int
+  motivo          String?    @db.VarChar(100)
+  fecha           DateTime?  @default(now()) @db.Timestamp(6)
+  id_empleado     Int
+  referencia      String?    @db.VarChar(100)
+  created_at      DateTime?  @default(now()) @db.Timestamp(6)
+  empleado        Empleado   @relation(fields: [id_empleado], references: [id_empleado], onUpdate: NoAction)
+  inventario      Inventario @relation(fields: [id_inventario], references: [id_inventario], onDelete: Cascade, onUpdate: NoAction)
 
-  // Relaciones
-  inventario Inventario @relation(fields: [id_inventario], references: [id_inventario], onDelete: Cascade)
-  empleado   Empleado   @relation(fields: [id_empleado], references: [id_empleado])
-
+  @@index([fecha(sort: Desc)], map: "idx_movimiento_inv_fecha")
   @@map("movimientoinventario")
 }
 
 model Venta {
-  id_venta         Int      @id @default(autoincrement())
-  numero_venta     String   @unique @db.VarChar(20)
-  tipo_comprobante TipoComprobante
-  fecha            DateTime @default(now())
+  id_venta         Int            @id @default(autoincrement())
+  numero_venta     String         @unique @db.VarChar(20)
+  tipo_comprobante String         @db.VarChar(20)
+  fecha            DateTime?      @default(now()) @db.Timestamp(6)
   id_cliente       Int
   id_empleado      Int
   id_sucursal      Int
   id_caja          Int
-  canal_venta      CanalVenta
-  metodo_pago      MetodoPago
-  monto_recibido   Decimal  @default(0) @db.Decimal(10, 2)
-  cambio           Decimal  @default(0) @db.Decimal(10, 2)
-  subtotal         Decimal  @db.Decimal(10, 2)
-  impuestos        Decimal  @db.Decimal(10, 2)
-  descuentos       Decimal  @default(0) @db.Decimal(10, 2)
-  total            Decimal  @db.Decimal(10, 2)
-  estado           EstadoVenta @default(confirmada)
-  observaciones    String?  @db.Text
-  created_at       DateTime @default(now())
-  updated_at       DateTime @updatedAt
+  canal_venta      String         @db.VarChar(50)
+  metodo_pago      String         @db.VarChar(50)
+  monto_recibido   Decimal?       @default(0.00) @db.Decimal(10, 2)
+  cambio           Decimal?       @default(0.00) @db.Decimal(10, 2)
+  subtotal         Decimal        @db.Decimal(10, 2)
+  impuestos        Decimal        @db.Decimal(10, 2)
+  descuentos       Decimal?       @default(0.00) @db.Decimal(10, 2)
+  total            Decimal        @db.Decimal(10, 2)
+  estado           String?        @default("confirmada") @db.VarChar(20)
+  observaciones    String?
+  created_at       DateTime?      @default(now()) @db.Timestamp(6)
+  updated_at       DateTime?      @default(now()) @updatedAt @db.Timestamp(6)
+  detalles         DetalleVenta[]
+  envio            Envio[]
+  caja             Caja           @relation(fields: [id_caja], references: [id_caja], onUpdate: NoAction)
+  cliente          Cliente        @relation(fields: [id_cliente], references: [id_cliente], onUpdate: NoAction)
+  empleado         Empleado       @relation(fields: [id_empleado], references: [id_empleado], onUpdate: NoAction)
+  sucursal         Sucursal       @relation(fields: [id_sucursal], references: [id_sucursal], onUpdate: NoAction)
 
-  // Relaciones
-  cliente  Cliente  @relation(fields: [id_cliente], references: [id_cliente])
-  empleado Empleado @relation(fields: [id_empleado], references: [id_empleado])
-  sucursal Sucursal @relation(fields: [id_sucursal], references: [id_sucursal])
-  caja     Caja     @relation(fields: [id_caja], references: [id_caja])
-  detalles DetalleVenta[]
-  envio    Envio?
-
+  @@index([id_cliente], map: "idx_venta_cliente")
+  @@index([id_empleado], map: "idx_venta_empleado")
+  @@index([estado], map: "idx_venta_estado")
+  @@index([fecha(sort: Desc)], map: "idx_venta_fecha")
+  @@index([numero_venta], map: "idx_venta_numero")
   @@map("venta")
 }
 
 model DetalleVenta {
-  id_detalle       Int      @id @default(autoincrement())
-  id_venta         Int
-  id_producto      Int
-  cantidad         Int
-  precio_unitario  Decimal  @db.Decimal(10, 2)
-  descuento_linea  Decimal  @default(0) @db.Decimal(10, 2)
-  subtotal         Decimal  @db.Decimal(10, 2)
-  created_at       DateTime @default(now())
+  id_detalle      Int       @id @default(autoincrement())
+  id_venta        Int
+  id_producto     Int
+  cantidad        Int
+  precio_unitario Decimal   @db.Decimal(10, 2)
+  descuento_linea Decimal?  @default(0.00) @db.Decimal(10, 2)
+  subtotal        Decimal   @db.Decimal(10, 2)
+  created_at      DateTime? @default(now()) @db.Timestamp(6)
+  producto        Producto  @relation(fields: [id_producto], references: [id_producto], onUpdate: NoAction)
+  venta           Venta     @relation(fields: [id_venta], references: [id_venta], onDelete: Cascade, onUpdate: NoAction)
 
-  // Relaciones
-  venta    Venta    @relation(fields: [id_venta], references: [id_venta], onDelete: Cascade)
-  producto Producto @relation(fields: [id_producto], references: [id_producto])
-
+  @@index([id_venta], map: "idx_detalle_venta")
   @@map("detalleventa")
 }
 
 model Envio {
-  id_envio           Int      @id @default(autoincrement())
-  id_venta           Int      @unique
-  direccion_envio    String   @db.VarChar(200)
-  transportista      String?  @db.VarChar(100)
-  numero_guia        String?  @db.VarChar(50)
-  estado_entrega     EstadoEntrega @default(pendiente)
-  fecha_envio        DateTime?
-  fecha_entrega      DateTime?
-  seguimiento_url    String?  @db.Text
-  id_almacen_origen  Int?
-  created_at         DateTime @default(now())
-  updated_at         DateTime @updatedAt
-
-  // Relaciones
-  venta          Venta    @relation(fields: [id_venta], references: [id_venta], onDelete: Cascade)
-  almacenOrigen  Almacen? @relation(fields: [id_almacen_origen], references: [id_almacen])
+  id_envio          Int       @id @default(autoincrement())
+  id_venta          Int
+  direccion_envio   String    @db.VarChar(200)
+  transportista     String?   @db.VarChar(100)
+  numero_guia       String?   @db.VarChar(50)
+  estado_entrega    String?   @default("pendiente") @db.VarChar(50)
+  fecha_envio       DateTime? @db.Timestamp(6)
+  fecha_entrega     DateTime? @db.Timestamp(6)
+  seguimiento_url   String?
+  id_almacen_origen Int?
+  created_at        DateTime? @default(now()) @db.Timestamp(6)
+  updated_at        DateTime? @default(now()) @updatedAt @db.Timestamp(6)
+  almacenOrigen     Almacen?  @relation(fields: [id_almacen_origen], references: [id_almacen], onDelete: Restrict, onUpdate: NoAction)
+  venta             Venta     @relation(fields: [id_venta], references: [id_venta], onDelete: Cascade, onUpdate: NoAction)
 
   @@map("envio")
 }
 
 model Financiamiento {
-  id_financiamiento Int      @id @default(autoincrement())
+  id_financiamiento Int       @id @default(autoincrement())
   id_cliente        Int
-  entidad           String   @db.VarChar(50)
-  monto_aprobado    Decimal  @db.Decimal(10, 2)
-  estado            EstadoFinanciamiento @default(pendiente)
-  fecha_solicitud   DateTime @default(now())
-  fecha_respuesta   DateTime?
-  created_at        DateTime @default(now())
-  updated_at        DateTime @updatedAt
-
-  // Relaciones
-  cliente Cliente @relation(fields: [id_cliente], references: [id_cliente], onDelete: Cascade)
+  entidad           String    @db.VarChar(50)
+  monto_aprobado    Decimal   @db.Decimal(10, 2)
+  estado            String?   @default("pendiente") @db.VarChar(20)
+  fecha_solicitud   DateTime? @default(now()) @db.Timestamp(6)
+  fecha_respuesta   DateTime? @db.Timestamp(6)
+  created_at        DateTime? @default(now()) @db.Timestamp(6)
+  updated_at        DateTime? @default(now()) @updatedAt @db.Timestamp(6)
+  cliente           Cliente   @relation(fields: [id_cliente], references: [id_cliente], onDelete: Cascade, onUpdate: NoAction)
 
   @@map("financiamiento")
 }
 
 model MovimientoCaja {
-  id_movimiento_caja Int      @id @default(autoincrement())
+  id_movimiento_caja Int       @id @default(autoincrement())
   id_caja            Int
   id_empleado        Int
-  tipo_movimiento    TipoMovimientoCaja
-  monto              Decimal  @db.Decimal(10, 2)
-  metodo_pago        String?  @db.VarChar(50)
-  referencia         String?  @db.VarChar(100)
-  fecha              DateTime @default(now())
-  observaciones      String?  @db.Text
-  created_at         DateTime @default(now())
+  tipo_movimiento    String    @db.VarChar(30)
+  monto              Decimal   @db.Decimal(10, 2)
+  metodo_pago        String?   @db.VarChar(50)
+  referencia         String?   @db.VarChar(100)
+  fecha              DateTime? @default(now()) @db.Timestamp(6)
+  observaciones      String?
+  created_at         DateTime? @default(now()) @db.Timestamp(6)
+  caja               Caja      @relation(fields: [id_caja], references: [id_caja], onDelete: Cascade, onUpdate: NoAction)
+  empleado           Empleado  @relation(fields: [id_empleado], references: [id_empleado], onUpdate: NoAction)
 
-  // Relaciones
-  caja     Caja     @relation(fields: [id_caja], references: [id_caja], onDelete: Cascade)
-  empleado Empleado @relation(fields: [id_empleado], references: [id_empleado])
-
+  @@index([fecha(sort: Desc)], map: "idx_movimiento_caja_fecha")
   @@map("movimientocaja")
 }
 
 model KPI_Ventas {
-  id_kpi                    Int      @id @default(autoincrement())
-  fecha                     DateTime @db.Date
-  id_sucursal               Int?
-  canal                     String?  @db.VarChar(50)
-  ventas_totales            Decimal  @default(0) @db.Decimal(10, 2)
-  pedidos_totales           Int      @default(0)
-  pedidos_entregados        Int      @default(0)
-  tiempo_promedio_entrega   Decimal  @default(0) @db.Decimal(5, 2)
-  nps                       Decimal  @default(0) @db.Decimal(5, 2)
-  conversion_rate           Decimal  @default(0) @db.Decimal(5, 2)
-  created_at                DateTime @default(now())
-
-  // Relaciones
-  sucursal Sucursal? @relation(fields: [id_sucursal], references: [id_sucursal], onDelete: Cascade)
+  id_kpi                  Int       @id @default(autoincrement())
+  fecha                   DateTime  @db.Date
+  id_sucursal             Int?
+  canal                   String?   @db.VarChar(50)
+  ventas_totales          Decimal?  @default(0.00) @db.Decimal(10, 2)
+  pedidos_totales         Int?      @default(0)
+  pedidos_entregados      Int?      @default(0)
+  tiempo_promedio_entrega Decimal?  @default(0.00) @db.Decimal(5, 2)
+  nps                     Decimal?  @default(0.00) @db.Decimal(5, 2)
+  conversion_rate         Decimal?  @default(0.00) @db.Decimal(5, 2)
+  created_at              DateTime? @default(now()) @db.Timestamp(6)
+  sucursal                Sucursal? @relation(fields: [id_sucursal], references: [id_sucursal], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([fecha, id_sucursal, canal])
   @@map("kpi_ventas")
